@@ -1,0 +1,6 @@
+BOOMASAUR
+A game by Christian Xavier Nieto
+
+Fonts
+Titan One - Rodrigo Fuenzalida - SIL Open Font License 1.1
+Nunito - The Nunito Project Authors - SIL Open Font License 1.1
