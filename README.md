@@ -21,4 +21,4 @@ The economy started from Mallow Mogul, my older marshmallow clicker.
 
 Unity 6000.3.15f1 (URP). Open `Assets/Boomasaur/Scenes/Main.unity` and press Play. `Boomasaur > Build Windows` makes the build. Tests are in the Test Runner under EditMode.
 
-Christian Nieto
+A game by Christian Xavier Nieto
