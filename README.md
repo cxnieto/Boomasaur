@@ -2,6 +2,8 @@
 
 ![The valley](Docs/valley.jpg)
 
+[**Download for Windows**](https://github.com/cxnieto/Boomasaur/releases/latest): unzip it and open the game, there is nothing to install.
+
 An idle clicker about raising dinosaurs and then dropping a meteor on them.
 
 Tap the egg in rhythm, fill the valley with 15 species, feed the guests, and when it all gets too big, aim the meteor yourself. Whatever you hit turns into fossils, and whatever you put in amber wakes up in the next age.

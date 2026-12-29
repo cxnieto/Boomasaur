@@ -7,12 +7,14 @@ public class Dino : MonoBehaviour
     public enum Mood { Wander, Stay, Panic, Down }
 
     static readonly int Flash = Shader.PropertyToID("_Flash"), Char = Shader.PropertyToID("_Char");
+    static readonly List<Dino> crowd = new();
     static readonly HashSet<string> quads = new() { "proto", "dimetro", "stego", "anky", "trike", "brachio", "mammoth", "saber", "turtle", "glypto", "shrew", "frog", "beaver", "elk", "newt" };
 
     public string key;
     public Mood mood;
     public float height = 2f, radius = 1f, lift;
-    public Vector3 home;
+    public Vector3 home, anchor;
+    public float space = 0.6f;
     public Transform look;
 
     readonly Dictionary<string, Transform> bones = new();
@@ -20,9 +22,15 @@ public class Dino : MonoBehaviour
     Renderer[] skins;
     MaterialPropertyBlock block;
     Transform body;
-    Vector3 target, vel;
-    float phase, seed, wait, speed, roar, squash, flash, charred, turn, peck;
+    Vector3 target, push;
+    float phase, seed, wait, speed, roar, squash, flash, charred, turn, peck, act, rest = 3f, lead, sway;
+    int habit;
     bool quad, flyer;
+
+    public bool Flies => flyer;
+
+    void OnEnable() => crowd.Add(this);
+    void OnDisable() => crowd.Remove(this);
 
     public static Dino Make(string model, Transform parent, Vector3 at, float scale)
     {
@@ -56,9 +64,16 @@ public class Dino : MonoBehaviour
         quad = quads.Contains(key);
         flyer = key == "ptera";
         seed = Random.value * 100f;
-        home = target = transform.position;
+        home = anchor = target = transform.position;
+        rest = Random.Range(1f, 9f);
         height = 0f;
-        foreach (var r in skins) height = Mathf.Max(height, r.bounds.max.y - transform.position.y);
+        float wide = 0f;
+        foreach (var r in skins)
+        {
+            height = Mathf.Max(height, r.bounds.max.y - transform.position.y);
+            wide = Mathf.Max(wide, r.bounds.extents.x + r.bounds.extents.z);
+        }
+        space = Mathf.Clamp(wide * 0.36f, 0.35f, 1.7f);
         radius = Mathf.Clamp(height * 0.55f, 0.5f, 1.3f);
         // the head tells us which way the model really faces
         if (bones.TryGetValue("head", out var head) && bones.TryGetValue("hips", out var hips))
@@ -77,6 +92,13 @@ public class Dino : MonoBehaviour
         p -= transform.position;
         p.y = 0f;
         if (p.sqrMagnitude > 0.01f) transform.rotation = Quaternion.LookRotation(p);
+    }
+
+    /// Stands somewhere else from now on. Quiet ones are simply there; the others walk.
+    public void Settle(Vector3 at, bool quiet)
+    {
+        home = target = at;
+        if (quiet) transform.position = at;
     }
 
     public void Hop() { squash = 1f; flash = 0.5f; }
@@ -136,6 +158,14 @@ public class Dino : MonoBehaviour
             }
         }
 
+        Habit(dt, time);
+        // the body leans into a run and the tail swings out of every turn
+        lead = Mathf.Lerp(lead, stride * (mood == Mood.Panic ? 13f : 4f), 1f - Mathf.Exp(-dt * 7f));
+        sway = Mathf.Lerp(sway, -turn * stride, 1f - Mathf.Exp(-dt * 4f));
+        Turn("spine", Vector3.right, lead);
+        Turn("neck", Vector3.right, -lead * 0.7f);
+        for (int i = 1; i <= 3; i++) Turn("tail" + i, Vector3.up, sway * 0.22f * i);
+
         float breath = Mathf.Sin(time * 1.9f), graze = Mathf.SmoothStep(0f, 1f, peck) * (key == "brachio" ? -10f : 24f);
         Turn("spine", Vector3.right, breath * 1.2f - open * 5f);
         Turn("chest", Vector3.right, -breath * 1.2f - open * 6f + graze * 0.3f);
@@ -162,6 +192,62 @@ public class Dino : MonoBehaviour
         }
     }
 
+    // what each one does when nothing is going on: shake it off, stretch and yawn, paw the ground, or look around
+    void Habit(float dt, float time)
+    {
+        if (act <= 0f)
+        {
+            if (speed > 0.05f || mood is Mood.Panic or Mood.Down || peck > 0f || (rest -= dt) > 0f) return;
+            rest = Random.Range(5f, 14f);
+            habit = Random.Range(0, 4);
+            act = 1f;
+        }
+        act = Mathf.Max(0f, act - dt / (habit == 0 ? 0.9f : 1.9f));
+        float e = Mathf.Sin(act * Mathf.PI);
+        switch (habit)
+        {
+            case 0:
+                float shake = Mathf.Sin(time * 30f) * e;
+                Turn("spine", Vector3.forward, shake * 7f);
+                Turn("neck", Vector3.forward, -shake * 12f);
+                Turn("head", Vector3.forward, shake * 16f);
+                Turn("tail1", Vector3.up, shake * 18f);
+                break;
+            case 1:
+                Turn("chest", Vector3.right, e * 14f);
+                Turn("neck", Vector3.right, -e * 26f);
+                Turn("jaw", Vector3.right, e * 24f);
+                Turn("tail1", Vector3.right, e * 16f);
+                break;
+            case 2:
+                Turn((quad ? "arm" : "leg") + "L1", Vector3.right, -e * Mathf.Abs(Mathf.Sin(time * 6f)) * 24f);
+                Turn("neck", Vector3.right, e * 14f);
+                break;
+            default:
+                float look = Mathf.Sin(time * 2.2f) * e;
+                Turn("neck", Vector3.up, look * 22f);
+                Turn("head", Vector3.up, look * 24f);
+                Turn("head", Vector3.right, -e * 9f);
+                break;
+        }
+    }
+
+    // how far the neighbours push this one, looked up every few frames
+    void Elbow()
+    {
+        if ((Time.frameCount + GetInstanceID() & 3) != 0) return;
+        push = Vector3.zero;
+        foreach (var o in crowd)
+        {
+            if (o == this || o.mood == Mood.Down || Mathf.Abs(o.lift - lift) > 1.2f) continue;
+            var d = transform.position - o.transform.position;
+            d.y = 0f;
+            float reach = space + o.space, far = d.magnitude;
+            if (far < reach) push += (far > 0.01f ? d / far : transform.right) * (reach - far);
+        }
+        push = Vector3.ClampMagnitude(push, 1f);
+    }
+
     // left arms sit on +x in the rig; which side that is on screen depends on the import, so ask the bone
     float Side(string side) => bones.TryGetValue("arm" + side + "1", out var t) && transform.InverseTransformPoint(t.position).x > 0f ? 1f : -1f;
 
@@ -179,9 +265,18 @@ public class Dino : MonoBehaviour
         var to = target - p;
         to.y = 0f;
         float want = mood == Mood.Panic ? 3.6f : 0.55f * Mathf.Sqrt(Mathf.Max(0.6f, height));
+        Elbow();
+        if (push.sqrMagnitude > 0.004f)
+        {
+            // somebody is in the way: step aside, and walk somewhere else if they are standing on the path
+            p += push * (dt * 1.5f);
+            p.y = Valley.Ground(p.x, p.z);
+            transform.position = p;
+            if (mood == Mood.Wander && Vector3.Dot(push, to) < 0f && push.sqrMagnitude > 0.03f) { target = p + push.normalized * 0.4f; to = target - p; to.y = 0f; }
+        }
         if (to.magnitude < 0.15f)
         {
-            speed = Mathf.MoveTowards(speed, 0f, dt * 3f);
+            speed = Mathf.MoveTowards(speed, Mathf.Min(0.5f, push.magnitude), dt * 3f);
             Graze(dt);
             if ((wait -= dt) > 0f && mood != Mood.Panic) return;
             wait = Random.Range(2.5f, 9f);

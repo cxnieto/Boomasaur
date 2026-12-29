@@ -228,8 +228,24 @@ public class Valley : MonoBehaviour
 
     static int Heads(int own) => own <= 0 ? 0 : own < 5 || Options.Light ? 1 : own < 25 ? 2 : own < 100 ? 3 : 4;
 
+    // the nest, the counter with its queue and the helpers stay where they are; everybody else makes room
+    void Arrange(bool quiet)
+    {
+        var at = new List<Vector3> { new(0f, -0.3f, 1.7f), new(Counter.x, Counter.y, 1.3f) };
+        foreach (var q in queue) at.Add(new Vector3(q.x, q.y, 0.7f));
+        foreach (var h in Helpers) if (h) { var b = Back(h.home); at.Add(new Vector3(b.x, b.y, h.space)); }
+        int still = at.Count;
+        var herd = new List<Dino>();
+        foreach (var l in Herds.Values) foreach (var d in l) if (!d.Flies) { herd.Add(d); var b = Back(d.anchor); at.Add(new Vector3(b.x, b.y, d.space)); }
+        double[] x = new double[at.Count], y = new double[at.Count], r = new double[at.Count];
+        for (int i = 0; i < at.Count; i++) (x[i], y[i], r[i]) = (at[i].x, at[i].y, at[i].z);
+        Spread.Settle(x, y, r, still);
+        for (int i = 0; i < herd.Count; i++) herd[i].Settle(At(x[still + i], y[still + i]), quiet);
+    }
+
     public void Sync(bool quiet = false)
     {
+        bool moved = quiet;
         for (int s = 0; s < Content.Species.Length; s++)
         {
             int own = game.R.own[s], want = Heads(own), stage = Game.Stage(own);
@@ -250,6 +266,7 @@ public class Valley : MonoBehaviour
                 if (d.key == "ptera") d.lift = n == 0 ? 2.3f : 1.6f + n * 0.4f;
                 d.transform.rotation = Quaternion.Euler(0f, Random.Range(-40f, 40f), 0f);
                 herd.Add(d);
+                moved = true;
                 if (!quiet) { d.Hop(); d.Roar(0.35f); Burst(d.transform.position + Vector3.up * d.height * 0.5f, new Color(1f, 0.85f, 0.5f), 14); }
             }
         }
@@ -262,7 +279,8 @@ public class Valley : MonoBehaviour
             if (!quiet) Helpers[i].Hop();
         }
         for (int i = 0; i < Helpers.Length; i++)
-            if (Helpers[i]) Helpers[i].home = Post(i);
+            if (Helpers[i]) { var post = Post(i); moved |= Helpers[i].home != post; Helpers[i].home = post; }
+        if (moved) Arrange(quiet);
     }
 
     Vector3 Post(int helper)
