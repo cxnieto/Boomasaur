@@ -18,6 +18,7 @@ public class Main : MonoBehaviour
     bool playing, talking;
     float saveIn = 20f, shopIn, holdIn, propIn;
     double leftAt;
+    int dailyDay;
     int herdShape = -1;
     readonly List<Loose> loose = new();
 
@@ -135,6 +136,7 @@ public class Main : MonoBehaviour
         if (Busy) return;
         if (Screens.Open)
         {
+            Screens.Reach(keys, pad);
             if (back && Screens.OnBack != null) Screens.OnBack();
             if (!playing) return;
         }
@@ -142,6 +144,8 @@ public class Main : MonoBehaviour
         if (!playing) return;
 
         float dt = Mathf.Min(Time.deltaTime, 0.25f);
+        // the valley never stops, but a trial against the clock does
+        if (Game != Town && Screens.Open) return;
         Game.Tick(dt);
         Notes();
         if (!Screens.Open) Control(keys, mouse, pad, dt);
@@ -210,7 +214,7 @@ public class Main : MonoBehaviour
         var t = Game.Touch(held);
         Valley.Tap(t);
         Sound.Play("tap" + Random.Range(0, 4), t.Golden ? 0.75f : 0.55f, 0.92f + Game.Combo * 0.002f + (t.Golden ? 0.12f : 0f));
-        if (t.Lucky) Sound.Play("lucky", 0.6f);
+        if (t.Lucky) { Sound.Play("lucky", 0.6f); Buzz(0.3f, 0.12f); }
         if (t.Value > 0) Hud.Pop("+" + Options.N(t.Value), at + Random.insideUnitCircle * 26f + Vector2.up * 30f, t.Lucky ? Theme.Amber : t.Golden ? Theme.Green : t.Burnt ? Theme.Mute : Theme.Cream, t.Lucky ? 62 : t.Golden ? 44 : 36);
         if (Game.Now is Happening.Geyser or Happening.Rockslide or Happening.Thieves or Happening.Hatchling && Game.P.tutorial > 0 && OnPad) GrabAny();
     }
@@ -351,12 +355,31 @@ public class Main : MonoBehaviour
             default:
                 Game.Hit();
                 Sound.Play("tap" + Random.Range(0, 4), 0.9f, 0.6f);
+                Buzz(0.5f, 0.1f);
                 l.go.transform.localScale *= 0.97f;
                 Valley.Burst(p, new Color(0.85f, 0.7f, 0.6f), 9);
                 Valley.Shake(0.05f);
                 break;
         }
     }
+
+    float buzz;
+
+    public void Buzz(float force, float seconds)
+    {
+        if (!OnPad || !Options.Rumble || Gamepad.current is not { } g) return;
+        g.SetMotorSpeeds(force * 0.5f, force);
+        buzz = Time.unscaledTime + seconds;
+    }
+
+    void LateUpdate()
+    {
+        if (buzz <= 0f || Time.unscaledTime < buzz) return;
+        buzz = 0f;
+        Gamepad.current?.SetMotorSpeeds(0f, 0f);
+    }
+
+    void OnDisable() => Gamepad.current?.SetMotorSpeeds(0f, 0f);
 
     // ---- news -------------------------------------------------------------------------
 
@@ -383,7 +406,8 @@ public class Main : MonoBehaviour
 
     void Finished()
     {
-        int won = Game.Claim(Save.Today);
+        // a daily that crosses midnight still belongs to the day it hatched
+        int won = Game.Claim(dailyDay);
         Store();
         Screens.Result(Game, won);
     }
@@ -434,7 +458,7 @@ public class Main : MonoBehaviour
     }
 
     public void StartTrial(int i) => Away(Game.ForTrial(Town.P, i));
-    public void StartDaily() => Away(Game.ForDaily(Town.P, Save.Today));
+    public void StartDaily() { dailyDay = Save.Today; Away(Game.ForDaily(Town.P, dailyDay)); }
 
     void Away(Game g)
     {

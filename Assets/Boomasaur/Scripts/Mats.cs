@@ -34,8 +34,8 @@ public static class Mats
     public static Material Flora(string name) => Get("flora " + name, "Flora", m =>
     {
         m.enableInstancing = true;
-        m.SetFloat("_Gloss", name is "ice" or "crystal" or "amber" ? 0.9f : 0.12f);
-        m.SetFloat("_Glow", name is "volcano" or "lavarock" or "meteor" ? 2.6f : name is "crystal" ? 0.8f : 0f);
+        m.SetFloat("_Gloss", name is "ice" or "shards" or "crystal" or "amber" ? 0.9f : 0.12f);
+        m.SetFloat("_Glow", name is "volcano" or "lavarock" or "meteor" or "land_volcano" or "far_volcano" ? 2.6f : name is "crystal" or "shroom" ? 0.8f : 0f);
     });
 
     public static Material Glow(string shape, Color color) => Get("glow " + shape + color, "Glow", m =>

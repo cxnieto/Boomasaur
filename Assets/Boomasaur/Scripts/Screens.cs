@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using Boom.Core;
 using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
 /// Full-screen pages. One is open at a time; Back always returns to where you were.
@@ -51,7 +53,21 @@ public class Screens
         return p.rectTransform;
     }
 
-    void Done(Component focus = null) { if (main.OnPad) Kit.Focus(focus ? focus : first); }
+    void Done(Component focus = null)
+    {
+        if (focus) first = focus;
+        if (main.OnPad) Kit.Focus(first);
+    }
+
+    /// The first arrow or stick push on a page picks its main button, with nothing lit before.
+    public void Reach(Keyboard keys, Gamepad pad)
+    {
+        var events = EventSystem.current;
+        if (!events || !first || events.currentSelectedGameObject && events.currentSelectedGameObject.activeInHierarchy) return;
+        bool arrow = keys != null && (keys.upArrowKey.wasPressedThisFrame || keys.downArrowKey.wasPressedThisFrame || keys.leftArrowKey.wasPressedThisFrame || keys.rightArrowKey.wasPressedThisFrame || keys.enterKey.wasPressedThisFrame);
+        bool stick = pad != null && (pad.leftStick.ReadValue().sqrMagnitude > 0.2f || pad.dpad.ReadValue().sqrMagnitude > 0f);
+        if (arrow || stick) Kit.Focus(first);
+    }
 
     // ---- title -------------------------------------------------------------------
 
@@ -388,7 +404,8 @@ public class Screens
 
     public void Pause()
     {
-        var p = Page("Paused", "i_pause", 620f, G.Home && main.Game.Home ? 820f : 560f);
+        bool home = main.Game.Home;
+        var p = Page(home ? "Menu" : "Paused", home ? "i_gear" : "i_pause", 620f, home ? 820f : 560f);
         float y = -130f;
         Press Item(string t, string style, Action a) { var b = Kit.Button(p, style, Kit.TC, 0f, y, 500f, 92f, a, t, 34); y -= 106f; return b; }
         var top = Item("Back to the valley", "btn_amber", Close);

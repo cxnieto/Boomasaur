@@ -102,7 +102,18 @@ public static class Options
     public static bool Contrast { get => B("Contrast", false); set => Put("Contrast", value); }
     public static bool Hold { get => B("Hold", true); set => Put("Hold", value); }
     public static bool Rumble { get => B("Rumble", true); set => Put("Rumble", value); }
-    public static bool Full { get => Screen.fullScreen; set => Screen.fullScreen = value; }
+    static bool? full;
+    public static bool Full
+    {
+        get => full ??= Screen.fullScreen;
+        set
+        {
+            full = value;
+            var r = Screen.currentResolution;
+            if (value) Screen.SetResolution(r.width, r.height, FullScreenMode.FullScreenWindow);
+            else Screen.SetResolution(r.width * 3 / 4, r.height * 3 / 4, FullScreenMode.Windowed);
+        }
+    }
     public static bool AutoAim { get => B("AutoAim", false); set => Put("AutoAim", value); }
 
     public static bool Light { get => B("Light", false); set { Put("Light", value); Apply(); } }

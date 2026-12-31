@@ -19,7 +19,7 @@ public class Hud
     readonly Main main;
     readonly RectTransform floats, toasts, happening, buffRow, goal, gauge, tickets_, nav;
     readonly Text eggs, rate, berries, combo, warm, hTitle, hText, hCount, goalText, boomText;
-    readonly Image zone, needle, heat, hTime, boomFill, spend;
+    readonly Image zone, needle, heat, hTime, boomFill, spend, berry;
     readonly Press hYes, hNo, boom;
     readonly Ticket[] tickets = new Ticket[Game.OrderSlots];
     readonly Queue<(string icon, string head, string text)> waiting = new();
@@ -43,7 +43,7 @@ public class Hud
         Kit.Icon(bank.transform, "i_egg", Kit.CL, 12f, 4f, 116f);
         eggs = Kit.Head(bank.transform, "0", 60, Kit.TL, 134f, -18f, Theme.Cream);
         rate = Kit.Label(bank.transform, "", 26, Kit.TL, 136f, -90f, Theme.Amber);
-        Kit.Icon(bank.transform, "berry", Kit.TR, -22f, -16f, 62f);
+        berry = Kit.Icon(bank.transform, "berry", Kit.TR, -22f, -16f, 62f);
         berries = Kit.Head(bank.transform, "0", 28, Kit.TR, -18f, -82f, Theme.Rose, TextAnchor.UpperCenter, 70f);
 
         tickets_ = Kit.Rect(Root, "Tickets", Kit.TL, 20f, -184f, 340f, 420f);
@@ -169,7 +169,7 @@ public class Hud
         eggs.text = Options.N(shownEggs);
         rate.text = Loc.F("{0} a second", Options.N(G.PerSecond));
         berries.text = Options.N(G.P.berries);
-        berries.transform.parent.GetComponentsInChildren<Image>()[2].enabled = berries.enabled = G.Home;
+        berry.enabled = berries.enabled = G.Home;
 
         Tickets();
         Gauge();

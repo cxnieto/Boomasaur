@@ -20,15 +20,15 @@ public class Valley : MonoBehaviour
 
     static readonly Look[] looks =
     {
-        new() { low = Hex("ffd9a0"), mid = Hex("f2a56b"), high = Hex("5fa7c9"), sun = new Color(1f, 0.88f, 0.68f), power = 1.45f, count = 80, rim = "cycad mesa cycad arch cycad rock1 mesa cycad".Split(), small = "rock2 tuft".Split() },
-        new() { low = Hex("dff2c8"), mid = Hex("8fd0c0"), high = Hex("4a9ac4"), sun = new Color(1f, 0.96f, 0.84f), power = 1.4f, count = 210, rim = "palm fern1 palm2 palm fern1 rock1 palm2 palm".Split(), small = "tuft bloom tuft fern2".Split() },
-        new() { low = Hex("ffe3c2"), mid = Hex("8fd6e6"), high = Hex("3f8fd0"), sun = new Color(1f, 0.94f, 0.82f), power = 1.5f, count = 190, rim = "palm2 bigbloom palm shell palm2 bigbloom palm rock1".Split(), small = "tuft bloom bloom fern2".Split() },
-        new() { low = Hex("ff9a5c"), mid = Hex("a8435a"), high = Hex("3a2348"), sun = new Color(1f, 0.7f, 0.5f), power = 1.3f, stars = 0.3f, count = 80, rim = "burnt lavarock burnt lavarock burnt lavarock volcano burnt".Split(), small = "rock2 sprout".Split() },
-        new() { low = Hex("f4e6f2"), mid = Hex("b9d6f0"), high = Hex("6a93cf"), sun = new Color(1f, 0.95f, 0.92f), power = 1.15f, count = 70, rim = "pine ice pine pine ice rock1 pine pine".Split(), small = "rock2".Split() },
-        new() { low = Hex("8fe0c8"), mid = Hex("4a5fa8"), high = Hex("1f1b48"), sun = new Color(0.8f, 0.9f, 1f), power = 1.05f, stars = 1f, count = 90, rim = "crystal sprout crystal lavarock crystal sprout crystal rock1".Split(), small = "sprout tuft".Split() },
+        new() { low = Hex("ffd9a0"), mid = Hex("f2a56b"), high = Hex("5fa7c9"), sun = new Color(1f, 0.88f, 0.68f), power = 1.45f, count = 190, rim = "cycad mesa cycad arch cycad rock1 mesa cycad bones cycad".Split(), small = "stones_red drygrass drygrass drygrass tuft rock2 drygrass".Split() },
+        new() { low = Hex("dff2c8"), mid = Hex("8fd0c0"), high = Hex("4a9ac4"), sun = new Color(1f, 0.96f, 0.84f), power = 1.4f, count = 300, rim = "palm fern1 palm2 palm fern1 rock1 palm2 palm log bush".Split(), small = "grass bloom grass fern2 tuft grass bush stones_moss grass reeds bloom tuft".Split() },
+        new() { low = Hex("ffe3c2"), mid = Hex("8fd6e6"), high = Hex("3f8fd0"), sun = new Color(1f, 0.94f, 0.82f), power = 1.5f, count = 240, rim = "palm2 bigbloom palm shell palm2 bigbloom palm rock1 shell log".Split(), small = "grass bloom beachset fern2 reeds bloom grass beachset".Split() },
+        new() { low = Hex("ff9a5c"), mid = Hex("a8435a"), high = Hex("3a2348"), sun = new Color(1f, 0.7f, 0.5f), power = 1.3f, stars = 0.3f, count = 170, rim = "burnt lavarock burnt lavarock burnt lavarock volcano burnt bones burnt".Split(), small = "stones_dark sprout stones_dark drygrass".Split() },
+        new() { low = Hex("f4e6f2"), mid = Hex("b9d6f0"), high = Hex("6a93cf"), sun = new Color(1f, 0.95f, 0.92f), power = 1.15f, count = 170, rim = "pine ice pine pine ice rock1 pine pine bones pine".Split(), small = "stones_snow snowtuft shards snowtuft snowtuft".Split() },
+        new() { low = Hex("8fe0c8"), mid = Hex("4a5fa8"), high = Hex("1f1b48"), sun = new Color(0.8f, 0.9f, 1f), power = 1.05f, stars = 1f, count = 200, rim = "crystal shroom crystal lavarock crystal shroom crystal rock1 shroom crystal".Split(), small = "sprout tuft shroom stones_dark sprout tuft".Split() },
     };
 
-    static readonly Vector2[] rimSpots = { new(-11.6f, -1.6f), new(11.7f, -1.4f), new(-12.2f, 2.6f), new(12.3f, 2.5f), new(-11f, 7.4f), new(11f, 7.6f), new(-6.6f, 9f), new(6.6f, 9.1f) };
+    static readonly Vector2[] rimSpots = { new(-11.6f, -1.6f), new(11.7f, -1.4f), new(-12.2f, 2.6f), new(12.3f, 2.5f), new(-11f, 7.4f), new(11f, 7.6f), new(-6.6f, 9f), new(6.6f, 9.1f), new(-8.8f, 6.2f), new(2.6f, 9.8f) };
     static readonly Vector2[] helperSpots = { new(-1.8f, -2.9f), new(1.9f, -3f), new(-4.6f, -3.4f), new(4.9f, -3.3f), new(-7.4f, -2f), new(7.6f, -2.2f), new(-2.1f, 1.9f), new(2.1f, 3.4f), new(-9.4f, 1.2f), new(9.8f, 0.4f), new(0.4f, 5.2f), new(-3.6f, 7.4f) };
     public static readonly Vector2 Counter = new(6.6f, -4.2f);
     static readonly Vector2[] queue = { new(5.2f, -5.3f), new(7f, -5.7f), new(8.6f, -4.9f) };
@@ -202,6 +202,7 @@ public class Valley : MonoBehaviour
             if (x * x / 169f + (y - 2.2f) * (y - 2.2f) / 100f > 0.86f || x * x + y * y < 4.6f || (x - Counter.x) * (x - Counter.x) + (y - Counter.y) * (y - Counter.y) < 3f) continue;
             Prop(l.small[r.Next(l.small.Length)], scenery, At(x, y) + Vector3.down * 0.02f, R(0.7f, 1.25f), R(0f, 360f));
         }
+        Prop("far_" + key, scenery, Vector3.zero, 1f, 0f);
         Prop("nest", scenery, At(0f, -0.3f), 1.05f, 0f);
         var stump = At(Counter.x, Counter.y);
         Prop("stump", scenery, stump, 0.8f, 20f);
