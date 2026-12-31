@@ -528,6 +528,7 @@ Taps x{0} = Toques x{0}
 Valley x{0} = Valle x{0}
 Continue = Continuar
 {0}. {1} dinosaurs, {2} eggs = {0}. {1} dinosaurios, {2} huevos
+{0}. {1} dinosaur, {2} eggs = {0}. {1} dinosaurio, {2} huevos
 New Valley = Nuevo valle
 Start over? = ¿Empezar de cero?
 Your valley, fossils and museum will be gone for good. = Tu valle, tus fósiles y tu museo se perderán para siempre.

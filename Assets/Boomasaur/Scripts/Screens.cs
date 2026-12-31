@@ -110,7 +110,7 @@ public class Screens
         {
             int n = 0;
             foreach (int o in G.R.own) n += o;
-            Item("Continue", main.Begin, Loc.F("{0}. {1} dinosaurs, {2} eggs", Content.Eras[P.era].Name, n, Options.N(G.R.eggs)));
+            Item("Continue", main.Begin, Loc.F(n == 1 ? "{0}. {1} dinosaur, {2} eggs" : "{0}. {1} dinosaurs, {2} eggs", Content.Eras[P.era].Name, n, Options.N(G.R.eggs)));
             Item("New Valley", () => Confirm("Start over?", "Your valley, fossils and museum will be gone for good.", "Erase everything", () => { Save.Erase(); main.Fresh(); }, Title));
         }
         else Item("Start", main.Begin, "One egg. How hard can it be?");
